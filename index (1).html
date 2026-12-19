@@ -1,0 +1,131 @@
+
+import pygame
+import random
+import sys
+
+pygame.init()
+
+WIDTH = 900
+HEIGHT = 400
+
+screen = pygame.display.set_mode((WIDTH, HEIGHT))
+pygame.display.set_caption("Animal Runner")
+
+clock = pygame.time.Clock()
+font = pygame.font.SysFont(None, 35)
+
+WHITE = (255, 255, 255)
+GREEN = (30, 150, 50)
+BLACK = (0, 0, 0)
+BROWN = (130, 80, 30)
+
+ground = 330
+
+animal = pygame.Rect(100, ground - 50, 50, 50)
+
+jumping = False
+velocity = 0
+
+obstacles = []
+distance = 0
+score = 0
+game_over = False
+
+def reset_game():
+    global animal, obstacles, distance, score
+    global jumping, velocity, game_over
+
+    animal.y = ground - 50
+    obstacles.clear()
+    distance = 0
+    score = 0
+    jumping = False
+    velocity = 0
+    game_over = False
+
+running = True
+
+while running:
+
+    clock.tick(60)
+
+    for event in pygame.event.get():
+
+        if event.type == pygame.QUIT:
+            running = False
+
+        if event.type == pygame.KEYDOWN:
+
+            if event.key == pygame.K_SPACE:
+                if not jumping and not game_over:
+                    jumping = True
+                    velocity = -15
+
+            if event.key == pygame.K_r and game_over:
+                reset_game()
+
+    if not game_over:
+
+        distance += 0.08
+        score = int(distance)
+
+        # Animal jumping
+        if jumping:
+            animal.y += velocity
+            velocity += 0.7
+
+            if animal.y >= ground - 50:
+                animal.y = ground - 50
+                jumping = False
+
+        # New obstacle every 10 metres
+        if int(distance) % 10 == 0:
+            if not obstacles or obstacles[-1].x < WIDTH - 250:
+                obstacle = pygame.Rect(
+                    WIDTH, ground - 40, 30, 40
+                )
+                obstacles.append(obstacle)
+
+        # Move obstacles
+        for obstacle in obstacles:
+            obstacle.x -= 5
+
+            if animal.colliderect(obstacle):
+                game_over = True
+
+        obstacles = [
+            obs for obs in obstacles if obs.x > -50
+        ]
+
+    # Drawing
+    screen.fill(WHITE)
+
+    pygame.draw.line(
+        screen, GREEN,
+        (0, ground), (WIDTH, ground), 4
+    )
+
+    # Animal
+    pygame.draw.rect(screen, BROWN, animal)
+
+    # Obstacles
+    for obstacle in obstacles:
+        pygame.draw.rect(screen, GREEN, obstacle)
+
+    # Score
+    text = font.render(
+        f"Distance: {score} metres", True, BLACK
+    )
+    screen.blit(text, (20, 20))
+
+    if game_over:
+        msg = font.render(
+            "GAME OVER! Press R to Restart", True, BLACK
+        )
+        screen.blit(msg, (230, 170))
+
+    pygame.display.update()
+
+pygame.quit()
+sys.exit()
+
